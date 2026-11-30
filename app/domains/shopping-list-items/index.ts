@@ -11,6 +11,7 @@ export { ItemSection } from "~/domains/shopping-list-items/components/item-secti
 export { ItemsSortMenu } from "~/domains/shopping-list-items/components/items-sort-menu";
 export { ListTotalsSummary } from "~/domains/shopping-list-items/components/list-totals-summary";
 export { SearchResultsSection } from "~/domains/shopping-list-items/components/search-results-section";
+export { useEditingItem } from "~/domains/shopping-list-items/hooks/use-editing-item";
 export { useItemsSortOrder } from "~/domains/shopping-list-items/hooks/use-items-sort-order";
 export {
 	useDeleteGroup,

@@ -44,6 +44,7 @@ export function ItemPriceEditDrawer({
 }: ItemPriceEditDrawerProps) {
 	const fetcher = useFetcher();
 	const priceInputRef = useRef<HTMLInputElement>(null);
+	const formRef = useRef<HTMLFormElement>(null);
 
 	const [quantityRaw, setQuantityRaw] = useState(
 		String(initialValues.quantity),
@@ -54,6 +55,19 @@ export function ItemPriceEditDrawer({
 	const quantityNumber = parseNumber(quantityRaw);
 	const total = quantityNumber * price;
 	const canSubmit = quantityNumber > 0;
+
+	// Preço lido pela câmera já é registrado direto (o usuário confirmou o
+	// valor na tela da câmera) — sem precisar tocar em "Salvar" depois. Monta
+	// o FormData a partir do form atual (quantidade + campos hidden) e só
+	// sobrescreve o preço, já que o `setPrice` ainda não refletiu no input.
+	function handleScannedPrice(scannedPrice: number) {
+		setPrice(scannedPrice);
+		const form = formRef.current;
+		if (!form || !canSubmit) return;
+		const formData = new FormData(form);
+		formData.set("price", String(scannedPrice));
+		fetcher.submit(formData, { method: "post" });
+	}
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: <>
 	useEffect(() => {
@@ -70,7 +84,11 @@ export function ItemPriceEditDrawer({
 				initialFocus={priceInputRef}
 				className="mx-auto flex w-full max-w-xl flex-col rounded-t-2xl sm:min-h-auto"
 			>
-				<fetcher.Form method="post" className="flex min-h-0 flex-1 flex-col">
+				<fetcher.Form
+					ref={formRef}
+					method="post"
+					className="flex min-h-0 flex-1 flex-col"
+				>
 					<input type="hidden" name="intent" value="edit-item" />
 					<input type="hidden" name="itemId" value={itemId} />
 					<input
@@ -132,7 +150,10 @@ export function ItemPriceEditDrawer({
 										onValueChange={setPrice}
 										className="min-w-0 flex-1"
 									/>
-									<PriceScanButton onPriceDetected={setPrice} />
+									<PriceScanButton
+										onPriceDetected={handleScannedPrice}
+										confirmLabel="Registrar preço"
+									/>
 								</div>
 							</Field>
 							<Field className="pt-1.5 pl-6">
