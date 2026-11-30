@@ -1,4 +1,8 @@
 import { useRef, useState } from "react";
+import {
+	canUseInAppCamera,
+	PriceCameraDialog,
+} from "~/domains/shopping-list-items/components/price-camera-dialog";
 import { PriceScanUnlockDialog } from "~/domains/shopping-list-items/components/price-scan-unlock-dialog";
 import { usePriceScanner } from "~/domains/shopping-list-items/hooks/use-price-scanner";
 import { isPriceScanUnlocked } from "~/domains/shopping-list-items/utils/price-scan-unlock";
@@ -7,24 +11,39 @@ import { Button } from "~/shared/components/ui/button";
 
 interface PriceScanButtonProps {
 	onPriceDetected: (price: number) => void;
+	// Texto do botão que confirma o preço lido na câmera embutida.
+	confirmLabel?: string;
 }
 
-// Botão de câmera pro campo de preço: abre a câmera/galeria nativa, lê o
-// preço da foto via OCR (ver use-price-scanner.ts) e chama `onPriceDetected`
-// — o mesmo `setPrice` que o CurrencyInput já usa manualmente.
+// Botão de câmera pro campo de preço: abre a câmera embutida no app
+// (PriceCameraDialog), lê o preço da foto via IA (ver use-price-scanner.ts)
+// e chama `onPriceDetected`. Se a câmera embutida não estiver disponível,
+// cai pra câmera/galeria nativa via `<input type="file" capture>`.
 //
 // Recurso restrito por um código de 4 dígitos (ver price-scan-unlock.ts) —
 // enquanto o app não tem contas de usuário, a chave do Gemini usada aqui é
 // compartilhada por todo mundo, então isso funciona como um "cupom" de
 // acesso. Uma vez destravado neste navegador, não pergunta o código de novo.
-export function PriceScanButton({ onPriceDetected }: PriceScanButtonProps) {
+export function PriceScanButton({
+	onPriceDetected,
+	confirmLabel,
+}: PriceScanButtonProps) {
 	const inputRef = useRef<HTMLInputElement>(null);
 	const { scanFile, status } = usePriceScanner(onPriceDetected);
 	const [unlockOpen, setUnlockOpen] = useState(false);
+	const [cameraOpen, setCameraOpen] = useState(false);
+
+	function openCamera() {
+		if (canUseInAppCamera()) {
+			setCameraOpen(true);
+		} else {
+			inputRef.current?.click();
+		}
+	}
 
 	function handleClick() {
 		if (isPriceScanUnlocked()) {
-			inputRef.current?.click();
+			openCamera();
 		} else {
 			setUnlockOpen(true);
 		}
@@ -67,7 +86,15 @@ export function PriceScanButton({ onPriceDetected }: PriceScanButtonProps) {
 			<PriceScanUnlockDialog
 				open={unlockOpen}
 				onOpenChange={setUnlockOpen}
-				onUnlocked={() => inputRef.current?.click()}
+				onUnlocked={openCamera}
+			/>
+
+			<PriceCameraDialog
+				open={cameraOpen}
+				onOpenChange={setCameraOpen}
+				onConfirm={onPriceDetected}
+				onUseNativeCamera={() => inputRef.current?.click()}
+				confirmLabel={confirmLabel}
 			/>
 		</>
 	);

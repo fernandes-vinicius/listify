@@ -35,6 +35,7 @@ import {
 	updateItemPlacements,
 	useDeleteGroup,
 	useDeleteItem,
+	useEditingItem,
 	useMoveItems,
 	useReorderGroups,
 	useReorderItems,
@@ -295,8 +296,8 @@ export default function ListDetail({ loaderData }: Route.ComponentProps) {
 	const [isDeleteOpen, setDeleteOpen] = useState(false);
 	const [isAddOpen, setAddOpen] = useState(false);
 	const [addGroupId, setAddGroupId] = useState<string | null>(null);
-	const [editingItemId, setEditingItemId] = useState<string | null>(null);
-	const [editTarget, setEditTarget] = useState<"price" | undefined>(undefined);
+	const { editingItemId, editTarget, openEditItem, closeEditItem } =
+		useEditingItem();
 	const [isCreateGroupOpen, setCreateGroupOpen] = useState(false);
 	const [renamingGroup, setRenamingGroup] = useState<ShoppingGroup | null>(
 		null,
@@ -309,8 +310,7 @@ export default function ListDetail({ loaderData }: Route.ComponentProps) {
 	const isSearching = debouncedSearchQuery.trim().length > 0;
 
 	function handleEditItem(itemId: string, target?: "price") {
-		setEditingItemId(itemId);
-		setEditTarget(target);
+		openEditItem(itemId, target);
 	}
 
 	function handleOpenAdd(groupId: string | null = null) {
@@ -553,10 +553,7 @@ export default function ListDetail({ loaderData }: Route.ComponentProps) {
 						key={editingItem.id}
 						open
 						onOpenChange={(open) => {
-							if (!open) {
-								setEditingItemId(null);
-								setEditTarget(undefined);
-							}
+							if (!open) closeEditItem();
 						}}
 						listName={list.name}
 						itemId={editingItem.id}
@@ -567,10 +564,7 @@ export default function ListDetail({ loaderData }: Route.ComponentProps) {
 						key={editingItem.id}
 						open
 						onOpenChange={(open) => {
-							if (!open) {
-								setEditingItemId(null);
-								setEditTarget(undefined);
-							}
+							if (!open) closeEditItem();
 						}}
 						mode="edit"
 						listName={list.name}
@@ -579,7 +573,7 @@ export default function ListDetail({ loaderData }: Route.ComponentProps) {
 						groups={list.groups}
 						onDelete={() => {
 							submitDeleteItem(editingItem.id);
-							setEditingItemId(null);
+							closeEditItem();
 						}}
 					/>
 				))}
